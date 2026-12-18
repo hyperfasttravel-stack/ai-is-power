@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIisPower — Умный роутер ИИ, трекер квот и оптимизация токенов</title>
+    <style>
+        :root {
+            --bg: #081312;
+            --card: #0f211f;
+            --card-2: #152c29;
+            --border: #20423e;
+            --accent: #00e676;
+            --accent-2: #00bfa5;
+            --warn: #ffd740;
+            --danger: #ff5252;
+            --text: #ecfdf5;
+            --muted: #8ab4ae;
+            --glow: rgba(0, 230, 118, 0.16);
+        }
+        body.pro-mode {
+            --bg: #0b0914;
+            --card: #151126;
+            --card-2: #1d1736;
+            --border: #33285e;
+            --accent: #9d4edd;
+            --accent-2: #00e5ff;
+            --warn: #ffbe0b;
+            --danger: #ff0055;
+            --text: #f3e8ff;
+            --muted: #9e91c4;
+            --glow: rgba(157, 78, 221, 0.22);
+        }
+        * { box-sizing: border-box; }
+     body {
+         margin: 0; padding: 0 0 60px 0;
+         background: var(--bg);
+         background-image: radial-gradient(circle at top right, var(--glow), transparent 45%);
+         background-attachment: fixed;
+         color: var(--text);
+         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+         transition: background 0.3s, color 0.3s;
+     }
+        .new-banner {
+            background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+            border-radius: 12px; padding: 13px 16px; margin-bottom: 18px; font-size: 13px; line-height: 1.5;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+        }
+        .topbar {
+            background: rgba(10, 18, 17, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+            position: sticky; top: 0; z-index: 100;
+        }
+        body.pro-mode .topbar { background: rgba(15, 11, 28, 0.92); }
+        .brand { font-weight: 900; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        .brand span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .mode-switch {
+            display: flex; background: var(--card-2); border: 1px solid var(--border);
+            border-radius: 99px; padding: 3px; gap: 4px;
+        }
+        .mode-btn {
+            border: none; background: transparent; color: var(--muted);
+            padding: 6px 14px; border-radius: 99px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+        }
+        .mode-btn.active { background: var(--accent); color: #05110d; }
+        .wrap { max-width: 1480px; margin: 18px auto; padding: 0 24px; }
+     .hub-columns {
+         display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start;
+     }
+     @media (max-width: 1050px) {
+         .hub-columns { grid-template-columns: 1fr; }
+     }
+        .m-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+            padding: 14px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .m-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+        .help-q {
+            width: 24px; height: 24px; border-radius: 50%; background: var(--card-2);
+            border: 1px solid var(--accent); color: var(--accent); font-weight: 900; font-size: 13px;
+            display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+        }
+        .tip-box {
+            display: none; background: var(--card-2); border-left: 3px solid var(--accent);
+            padding: 9px 11px; border-radius: 8px; font-size: 12.5px; line-height: 1.45; margin: 8px 0;
+        }
+        .tip-box.open { display: block; }
+        .quota-bar { height: 7px; background: rgba(0,0,0,0.45); border-radius: 99px; overflow: hidden; margin: 8px 0 6px 0; }
+        .quota-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.3s; }
+        .m-actions { display: flex; gap: 6px; margin-top: 10px; }
+        .btn {
+            background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+            padding: 7px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; text-align: center;
+        }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: #05110d; }
+        body.pro-mode .btn.primary { color: #fff; }
+        .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+        input, select, textarea {
+            width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
+            background: rgba(0,0,0,0.35); color: var(--text); font-size: 13px; font-family: inherit;
+        }
+        .tabs {
+            display: flex; justify-content: center; gap: 12px;
+            background: var(--card); border: 1px solid var(--border);
+            padding: 8px; border-radius: 14px; margin-bottom: 22px;
+        }
+        .tab {
+            background: transparent; border: 1px solid transparent; color: var(--muted);
+            padding: 10px 20px; border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: 0.2s;
+        }
+        .tab:hover { color: var(--text); background: var(--card-2); }
+        .tab.active { background: var(--accent); border-color: var(--accent); color: #05110d; }
+        body.pro-mode .tab.active { color: #fff; }
+
+        .hub-columns {
+            display: grid; grid-template-columns: 1fr 2px 1fr; gap: 26px; align-items: start;
+        }
+        .hub-divider {
+            width: 2px; height: 100%; min-height: 520px;
+            background: linear-gradient(180deg, transparent, var(--border), var(--accent), var(--border), transparent);
+            border-radius: 2px;
+        }
+        @media (max-width: 1050px) {
+            .hub-columns { grid-template-columns: 1fr; }
+            .hub-divider { display: none; }
+        }
+
+        .zone-header-box {
+            background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+            padding: 12px 16px; border-radius: 12px; margin-bottom: 16px;
+            font-size: 16px; font-weight: 800; display: flex; justify-content: space-between; align-items: center;
+        }
+        .zone-header-box.vpn { border-left-color: var(--accent-2); }
+
+        .models-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; align-items: start; }
+        .m-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.25); transition: transform 0.2s, border-color 0.2s;
+        }
+        .m-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+        .m-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+        .help-q {
+            width: 26px; height: 26px; border-radius: 50%; background: var(--card-2);
+            border: 1px solid var(--accent); color: var(--accent); font-weight: 900; font-size: 13px;
+            display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+        }
+        .tip-box {
+            display: none; background: var(--card-2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+            padding: 10px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.5; margin: 10px 0;
+        }
+        .tip-box.open { display: block; }
+
+        .quota-bar { height: 8px; background: rgba(0,0,0,0.45); border-radius: 99px; overflow: hidden; margin: 10px 0 8px 0; }
+        .quota-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.3s; }
+        .m-actions { display: flex; gap: 8px; margin-top: 12px; }
+        .btn {
+            background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+            padding: 7px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; text-align: center;
+        }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: #05110d; }
+        body.pro-mode .btn.primary { color: #fff; }
+        .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+        label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+        input, select, textarea {
+            width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
+            background: rgba(0,0,0,0.35); color: var(--text); font-size: 13px; font-family: inherit;
+        }
+        textarea.code-area { font-family: Consolas, Monaco, monospace; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="topbar">
+        <div class="brand">⚡ <span>AIisPower</span></div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="btn-auth-badge" onclick="openAuthModal()">👤 Войти / Регистрация</button>
+            <button class="btn" id="btn-plan-badge" style="border-color:var(--warn); color:var(--warn);" onclick="openPlanModal()">💎 Тариф: FREE</button>
+            <div class="mode-switch">
+                <button class="mode-btn active" id="btn-mode-new" onclick="setUiMode('new')">🌱 NEW (Новичок)</button>
+                <button class="mode-btn" id="btn-mode-pro" onclick="setUiMode('pro')">⚡ PRO (Опытный)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="plan-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:999; align-items:center; justify-content:center; padding:16px;">
+        <div class="panel" style="max-width:680px; width:100%; margin:0; border-color:var(--warn);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0;">💎 Тарифные планы AIisPower (Монетизация)</h3>
+                <button class="btn" onclick="closePlanModal()">✕</button>
+            </div>
+            <div class="grid-2">
+                <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:14px;">
+                    <b style="font-size:16px;">🆓 Тариф FREE — 0 ₽</b>
+                    <ul style="font-size:12.5px; line-height:1.6; padding-left:18px; color:var(--muted);">
+                        <li>Трекер квот всех нейросетей (РФ / ВПН)</li>
+                        <li>До 5 AST-сжатий кода в день</li>
+                        <li>До 2 веток памяти проектов</li>
+                    </ul>
+                    <button class="btn" style="width:100%;" onclick="setPlan('free')">Выбрать FREE</button>
+                </div>
+                <div style="background:var(--card-2); border:2px solid var(--warn); border-radius:12px; padding:14px;">
+                    <b style="font-size:16px; color:var(--warn);">⚡ Тариф PRO — 490 ₽ / мес</b>
+                    <ul style="font-size:12.5px; line-height:1.6; padding-left:18px;">
+                        <li>Безлимитное AST-сжатие кода (-70% токенов)</li>
+                        <li>Локальный прокси-роутер (SOCKS5/HTTP)</li>
+                        <li>Авто-компрессия истории + <code>PROJECT_STATE.md</code></li>
+                    </ul>
+                    <button class="btn primary" id="btn-activate-pro" style="width:100%;" onclick="setPlan('pro')">🚀 Активировать PRO (Демо)</button>
+                </div>
+            </div>
+            <div style="margin-top:12px; padding:10px; border-radius:8px; background:rgba(255,215,64,0.08); border:1px dashed var(--warn); font-size:12px; color:var(--warn);">
+                🔌 <b>Интеграция оплаты:</b> шлюз ЮKassa и привязка Telegram-бота спроектированы на уровне API (<code>/api/billing/create-payment-preview</code>).
+            </div>
+        </div>
+    </div>
+
+    <div id="auth-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:999; align-items:center; justify-content:center; padding:16px;">
+        <div class="panel" style="max-width:420px; width:100%; margin:0; border-color:var(--accent);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0;">👤 Аккаунт AIisPower</h3>
+                <button class="btn" onclick="document.getElementById('auth-modal').style.display='none'">✕</button>
+            </div>
+            <p style="font-size:12px; color:var(--muted); margin-top:0;">Введите Email и пароль (новый аккаунт создастся автоматически в SQLite).</p>
+            <div style="margin-bottom:10px;"><label>Email:</label><input type="email" id="auth-email" placeholder="dev@example.com"></div>
+            <div style="margin-bottom:12px;"><label>Пароль:</label><input type="password" id="auth-pass" placeholder="Минимум 3 символа"></div>
+            <button class="btn primary" id="btn-auth-submit" style="width:100%;" onclick="submitAuth()">🚀 Войти / Создать аккаунт</button>
+            <div id="auth-err" style="color:var(--danger); font-size:12px; margin-top:8px;"></div>
+        </div>
+    </div>
+
+    <div class="wrap">
+        <div class="new-banner" id="new-helper-banner">
+            <b>🌱 Включён режим новичка (NEW):</b> нажимайте на значок <b>«?»</b> возле любой нейросети, чтобы узнать её сильные стороны. В мульти-чате программа сама добавит инструкцию для ИИ объяснять всё пошагово (<i>строка БЫЛО → строка СТАЛО</i>).
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="openTab('hub', this)">🧭 Хаб нейросетей (РФ / ВПН)</button>
+            <button class="tab" onclick="openTab('chat', this)">💬 Мульти-чат (API + Сжатие + Прокси)</button>
+            <button class="tab" onclick="openTab('guide', this)">🎓 Пособие вайб-кодера</button>
+        </div>
+
+        <div id="tab-hub">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start;">
+                <div style="min-width: 0;">
+                    <div class="zone-header-box" style="width:100%;">
+                        <span>🟢 Доступны в РФ без ВПН</span>
+                        <span style="font-size:12px; color:var(--muted); font-weight:500;">Основная база</span>
+                    </div>
+                    <div class="models-grid" id="grid-rf"></div>
+                </div>
+
+                <div style="min-width: 0;">
+                    <div class="zone-header-box vpn" style="width:100%;">
+                        <span>🌐 Требуют ВПН / Прокси</span>
+                        <span style="font-size:12px; color:var(--muted); font-weight:500;">Сложные задачи и большие файлы</span>
+                    </div>
+                    <div class="models-grid" id="grid-vpn"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-chat" style="display:none;">
+            <div class="grid-2" style="align-items:start;">
+                <!-- ЛЕВАЯ КОЛОНКА: Компактная панель управления и ввода -->
+                <div class="panel" style="margin-bottom:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h3 style="margin:0;">💬 Мульти-чат</h3>
+                        <button type="button" class="help-q" title="Где взять бесплатный ключ?" onmouseenter="document.getElementById('tip-chat-key-help').classList.add('open')" onmouseleave="document.getElementById('tip-chat-key-help').classList.remove('open')">?</button>
+                    </div>
+
+                    <div class="tip-box" id="tip-chat-key-help" style="margin-bottom:10px;">
+                        <div id="ch-key-guide"></div>
+                    </div>
+
+                    <div class="grid-2" style="margin-bottom:8px;">
+                        <div>
+                            <label>Провайдер API:</label>
+                            <select id="ch-provider" onchange="onProviderChange()"></select>
+                        </div>
+                        <div>
+                            <label>Модель:</label>
+                            <select id="ch-model" onchange="updateModelHint()"></select>
+                            <div id="ch-model-hint" style="font-size:11px; color:var(--accent); margin-top:4px;"></div>
+                        </div>
+                    </div>
+
+                    <div id="ch-key-wrap" style="margin-bottom:8px;">
+                        <label>API-ключ:</label>
+                        <div style="display:flex; gap:6px;">
+                            <input type="password" id="ch-apikey" autocomplete="new-password" placeholder="Вставьте ключ (ghp_..., gsk_...)">
+                            <button class="btn primary" id="btn-save-key" style="white-space:nowrap;" onclick="saveChatKey()">💾</button>
+                        </div>
+                    </div>
+
+                    <div id="ch-key-connected" style="display:none; background:rgba(0,230,118,0.12); border:1px solid var(--accent); border-radius:8px; padding:6px 10px; margin-bottom:8px; justify-content:space-between; align-items:center;">
+                        <span style="font-size:12px; font-weight:700; color:var(--accent);">🔑 Ключ подключён</span>
+                        <button class="btn" id="btn-change-key" style="padding:3px 8px; font-size:11px;" onclick="showKeyInput()">Изменить</button>
+                    </div>
+
+                    <div class="grid-2" style="margin-bottom:8px;">
+                        <div>
+                            <label>Проект и ветка диалога:</label>
+<div style="display:flex; gap:5px; margin-bottom:5px;">
+    <input type="text" id="ch-project" autocomplete="off" value="AIisPower" onchange="loadBranches()">
+    <button class="btn" onclick="clearChatHistory()" title="Очистить сообщения ветки">🧹</button>
+</div>
+                            <div style="display:flex; gap:5px;">
+                                <select id="ch-branch" onchange="loadChatHistory()"></select>
+                                <button type="button" class="btn primary" onclick="createNewBranch()" title="Новая ветка">+</button>
+                                <button type="button" class="btn" onclick="deleteCurrentBranch()" title="Удалить ветку">×</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label>Сжатие кода:</label>
+                            <select id="ch-compress">
+				<option value="skeleton">🦴 AST-скелет (-70%)</option>
+                                <option value="minify">🧹 Чистка (-35%)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:8px; padding:7px 10px; border-radius:8px; background:var(--card-2); border:1px solid var(--border);">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <label style="margin:0; cursor:pointer; display:flex; align-items:center; gap:6px; color:var(--text);">
+                                <input type="checkbox" id="ch-proxy-on" style="width:auto;" onchange="toggleProxyInput()">
+                                🌐 Прокси <span style="color:var(--warn); font-size:11px;">(PRO)</span>
+                            </label>
+<button type="button" class="help-q" style="width:20px; height:20px; font-size:11px;" title="Как подключить прокси?" onmouseenter="document.getElementById('tip-proxy-help').classList.add('open')" onmouseleave="document.getElementById('tip-proxy-help').classList.remove('open')">?</button>
+                        </div>
+                        <div class="tip-box" id="tip-proxy-help" style="margin-top:8px;">
+                            <b>Где взять адрес прокси:</b><br>
+                            • Локальный порт клиента на ПК: <code>socks5://127.0.0.1:10808</code> (v2rayN), <code>socks5://127.0.0.1:2080</code> (Nekoray), <code>http://127.0.0.1:7890</code> (Clash).<br>
+                            • Личный VPS за 150 ₽/мес (3x-ui / SOCKS5) или приватный IPv4: <code>http://логин:пароль@ip:порт</code>.
+                        </div>
+                        <div id="ch-proxy-box" style="display:none; margin-top:8px;">
+                            <div style="display:flex; gap:6px;">
+                                <input type="text" id="ch-proxy-url" name="proxy_addr_custom" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="socks5://127.0.0.1:10808" oninput="localStorage.setItem('ai_power_proxy_url', this.value)">
+                                <button type="button" class="btn" style="white-space:nowrap;" onclick="testProxyConn()">🔍 Тест</button>
+                            </div>
+                            <div id="ch-proxy-status" style="font-size:11.5px; color:var(--accent); margin-top:4px;"></div>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <label style="margin:0;">Сообщение или код:</label>
+                            <label class="btn" style="margin:0; padding:3px 9px; font-size:11px; cursor:pointer;">
+                                📎 Файл
+                                <input type="file" id="ch-file-input" style="display:none;" accept=".py,.js,.html,.css,.txt,.md,.json,.sql" onchange="attachFileToChat(this)">
+                            </label>
+                        </div>
+                        <div id="ch-attached-file" style="display:none; font-size:11.5px; color:var(--accent); margin-bottom:5px; background:var(--card-2); padding:4px 8px; border-radius:6px; justify-content:space-between; align-items:center;">
+                            <span id="ch-file-name"></span>
+                            <button type="button" class="btn" style="padding:1px 6px; font-size:10px;" onclick="clearAttachedFile()">✕</button>
+                        </div>
+                        <textarea id="ch-msg" rows="4" placeholder="Напишите задачу, вставьте код или прикрепите файл..."></textarea>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <button class="btn primary" id="btn-ch-send" onclick="sendChatMessage()">🚀 Отправить в ИИ</button>
+                        <span id="ch-status" style="font-size:11.5px; color:var(--accent);"></span>
+                    </div>
+                </div>
+
+                <!-- ПРАВАЯ КОЛОНКА: Живая лента ответов на весь экран -->
+                <div class="panel" style="margin-bottom:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+                        <h3 style="margin:0;">📜 История диалога ветки</h3>
+                        <button class="btn primary" id="btn-auto-state" onclick="generateAutoStateFromChat()">📄 Собрать PROJECT_STATE.md через ИИ</button>
+                    </div>
+                    <div id="ch-messages" style="height:490px; overflow-y:auto; background:rgba(0,0,0,0.28); border:1px solid var(--border); border-radius:10px; padding:12px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-guide" style="display:none;">
+            <div class="panel">
+                <h3 style="margin-top:0;">🎓 5 золотых правил экономии лимитов и нервов</h3>
+                <ul style="line-height:1.7; font-size:13.5px; padding-left:20px;">
+                    <li><b>Правило 1 (Береги лимиты топ-моделей):</b> Claude и DeepSeek используй для архитектуры и сложных багов, а простые задачи прогоняй через быстрые модели в мульти-чате.</li>
+                    <li><b>Правило 2 (Всегда сжимай большие файлы):</b> в мульти-чате выбери режим <b>AST-скелет</b> перед отправкой файла на 300+ строк — сэкономишь до 70% токенов.</li>
+                    <li><b>Правило 3 (Новый этап = новый чат + PROJECT_STATE.md):</b> когда диалог стал длинным, нажми <b>«Собрать PROJECT_STATE.md через ИИ»</b> и начни с него свежий чат.</li>
+                    <li><b>Правило 4 (Локальный прокси PRO):</b> включи прокси-маршрутизатор в мульти-чате (например, <code>socks5://127.0.0.1:1080</code>), чтобы зарубежные API работали без ВПН на весь ПК.</li>
+                    <li><b>Правило 5 (Сразу пиши автотест):</b> один запуск <code>pytest</code> проверяет все кнопки, тарифы и API за 5 секунд.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let uiMode = localStorage.getItem('ai_power_mode') || 'new';
+        let userPlan = localStorage.getItem('ai_power_plan') || 'free';
+        let currentUserEmail = localStorage.getItem('ai_power_email') || '';
+        let modelsData = { rf: [], vpn: [] };
+        let chatProviders = {};
+        let savedProvidersList = [];
+        let attachedFileContent = '';
+        let attachedFileName = '';
+
+        const MODEL_HINTS = {
+            "yandexgpt-lite/latest": "⚡ Быстрая и лёгкая: для коротких правок и вопросов без ВПН.",
+            "yandexgpt/latest": "🧠 Умнее Lite: для логики, ТЗ и разбора кода на русском без ВПН.",
+            "qwen3-235b-a22b-fp8/latest": "🚀 Мощная кодовая модель (235B): сложные задачи без ВПН.",
+            "deepseek-v32/latest": "🏗️ Сильна в архитектуре, БД и алгоритмах (РФ без ВПН).",
+            "gemini-3.5-flash-lite": "⚡ Мгновенная и экономная: быстрые правки и парсинг.",
+            "gemini-3.8-flash": "💎 Оптимальный баланс скорости и ума для кода и больших файлов.",
+            "gemini-3.1-pro-preview": "👑 Максимум интеллекта: сложный рефакторинг и поиск багов.",
+            "llama-3.1-8b-instant": "⚡ Ответ за 0.3 сек: для мгновенных мелких правок.",
+            "meta-llama/llama-4-scout-17b-16e-instruct": "🔍 Быстрая модель нового поколения для кода и контекста.",
+            "qwen/qwen3-32b": "💻 Отлично пишет Python/JS и объясняет пошагово.",
+            "qwen/qwen-2.5-coder-32b-instruct:free": "💻 Профильный кодер: лучший бесплатный выбор для кода.",
+            "deepseek/deepseek-r1:free": "🤔 Думающая модель (Reasoning): пошагово решает сложные баги.",
+            "meta-llama/llama-3.3-70b-instruct:free": "📚 Крупная универсальная модель (70B) для сложных задач.",
+            "openai/gpt-4o-mini": "⚡ Быстрый и точный помощник для повседневного кода.",
+            "openai/gpt-4o": "🎯 Флагман OpenAI: чистый код и точное следование инструкциям.",
+            "meta/Llama-3.3-70B-Instruct": "📚 Мощная 70B модель через бесплатный токен GitHub."
+        };
+
+        function updateModelHint() {
+            const m = document.getElementById('ch-model').value;
+            const el = document.getElementById('ch-model-hint');
+            if (el) el.innerText = MODEL_HINTS[m] || '💡 Универсальная модель для кода и вопросов';
+        }
+
+        function getCurrentBranchId() {
+            const val = parseInt(document.getElementById('ch-branch')?.value || '1', 10);
+            return Number.isNaN(val) ? 1 : val;
+        }
+
+        async function loadBranches(selectId = null) {
+            const proj = document.getElementById('ch-project').value.trim() || 'Default';
+            let data = { branches: [] };
+            try {
+                const resp = await fetch('/api/chat/branches?project_name=' + encodeURIComponent(proj));
+                if (resp.ok) data = await resp.json();
+            } catch (e) { console.error('loadBranches:', e); }
+            let branches = data.branches || [];
+            if (branches.length === 0) {
+                try {
+                    const createResp = await fetch('/api/chat/branches', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ project_name: proj, name: 'main' })
+                    });
+                    if (createResp.ok) {
+                        const created = await createResp.json();
+                        branches = [created];
+                    }
+                } catch (e) { console.error('auto-create branch:', e); }
+            }
+            const sel = document.getElementById('ch-branch');
+            sel.innerHTML = branches.map(b => `<option value="${b.id}">🌿 ${b.name}</option>`).join('');
+            if (selectId) sel.value = String(selectId);
+            await loadChatHistory();
+        }
+
+        async function createNewBranch() {
+            const proj = document.getElementById('ch-project').value.trim() || 'Default';
+            const name = prompt('Название новой ветки диалога:', 'Фича / Тест');
+            if (!name || !name.trim()) return;
+            try {
+                const resp = await fetch('/api/chat/branches', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ project_name: proj, name: name.trim() })
+                });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const created = await resp.json();
+                await loadBranches(created.id);
+                document.getElementById('ch-status').innerText = `✅ Ветка «${name.trim()}» создана`;
+            } catch (e) {
+                document.getElementById('ch-status').innerText = '❌ ' + e.message;
+            }
+        }
+
+        async function deleteCurrentBranch() {
+            const sel = document.getElementById('ch-branch');
+            if (sel.options.length <= 1) {
+                alert('Нельзя удалить единственную ветку проекта.');
+                return;
+            }
+            if (!confirm('Удалить текущую ветку и всю её переписку?')) return;
+            const proj = document.getElementById('ch-project').value.trim() || 'Default';
+            const bid = getCurrentBranchId();
+            try {
+                await fetch(`/api/chat/branches/${bid}?project_name=${encodeURIComponent(proj)}`, { method: 'DELETE' });
+                await loadBranches();
+                document.getElementById('ch-status').innerText = '✅ Ветка удалена';
+            } catch (e) {
+                document.getElementById('ch-status').innerText = '❌ ' + e.message;
+            }
+        }
+
+        function formatApiError(data, fallback) {
+            if (!data || !data.detail) return fallback;
+            if (typeof data.detail === 'string') return data.detail;
+            if (Array.isArray(data.detail)) return data.detail.map(e => e.msg || JSON.stringify(e)).join('; ');
+            return JSON.stringify(data.detail);
+        }
+
+        function openAuthModal() {
+            document.getElementById('auth-err').innerText = '';
+            document.getElementById('auth-modal').style.display = 'flex';
+        }
+
+        async function submitAuth() {
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-pass').value.trim();
+            const resp = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+                document.getElementById('auth-err').innerText = formatApiError(data, 'Ошибка входа');
+                return;
+            }
+            currentUserEmail = data.email;
+            localStorage.setItem('ai_power_email', data.email);
+            document.getElementById('btn-auth-badge').innerText = '👤 ' + data.email;
+            await setPlan(data.plan || 'free', false);
+            document.getElementById('auth-modal').style.display = 'none';
+        }
+
+        function openPlanModal() { document.getElementById('plan-modal').style.display = 'flex'; }
+        function closePlanModal() { document.getElementById('plan-modal').style.display = 'none'; }
+
+        async function setPlan(plan, syncServer = true) {
+            userPlan = plan;
+            localStorage.setItem('ai_power_plan', plan);
+            document.getElementById('btn-plan-badge').innerText = plan === 'pro' ? '💎 Тариф: PRO ⚡' : '💎 Тариф: FREE';
+            if (syncServer && currentUserEmail) {
+                await fetch('/api/billing/set-plan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: currentUserEmail, plan })
+                });
+            }
+            closePlanModal();
+        }
+
+        function toggleProxyInput() {
+            const on = document.getElementById('ch-proxy-on').checked;
+            document.getElementById('ch-proxy-box').style.display = on ? 'block' : 'none';
+            localStorage.setItem('ai_power_proxy_on', on ? '1' : '0');
+        }
+
+        async function testProxyConn() {
+            const url = document.getElementById('ch-proxy-url').value.trim();
+            localStorage.setItem('ai_power_proxy_url', url);
+            localStorage.setItem('ai_power_proxy_on', document.getElementById('ch-proxy-on').checked ? '1' : '0');
+            const st = document.getElementById('ch-proxy-status');
+            st.innerText = '⏳ Проверяем соединение через прокси...';
+            const resp = await fetch('/api/proxy/test', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ proxy_url: url })
+            });
+            const data = await resp.json();
+            st.innerText = resp.ok ? `✅ Прокси работает! Внешний IP: ${data.ip}` : `❌ ${formatApiError(data, 'Ошибка прокси')}`;
+        }
+
+        function attachFileToChat(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                attachedFileContent = String(e.target.result || '');
+                attachedFileName = file.name;
+                document.getElementById('ch-file-name').innerText = `📎 Прикреплён: ${file.name} (${attachedFileContent.length} симв.)`;
+                document.getElementById('ch-attached-file').style.display = 'flex';
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function clearAttachedFile() {
+            attachedFileContent = '';
+            attachedFileName = '';
+            document.getElementById('ch-file-input').value = '';
+            document.getElementById('ch-attached-file').style.display = 'none';
+        }
+
+        function setUiMode(mode) {
+            uiMode = mode;
+            localStorage.setItem('ai_power_mode', mode);
+            document.body.classList.toggle('pro-mode', mode === 'pro');
+            document.getElementById('btn-mode-new').classList.toggle('active', mode === 'new');
+            document.getElementById('btn-mode-pro').classList.toggle('active', mode === 'pro');
+            const banner = document.getElementById('new-helper-banner');
+            const hubVisible = document.getElementById('tab-hub').style.display !== 'none';
+            if (banner) banner.style.display = (hubVisible && mode === 'new') ? 'block' : 'none';
+            renderModels();
+            if (document.getElementById('tab-chat').style.display !== 'none') {
+                loadBranches().catch(() => {});
+            }
+        }
+
+        function openTab(tabId, btn) {
+            ['hub', 'chat', 'guide'].forEach(id => {
+                const el = document.getElementById('tab-' + id);
+                if (el) el.style.display = id === tabId ? 'block' : 'none';
+            });
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            const banner = document.getElementById('new-helper-banner');
+            if (banner) banner.style.display = (tabId === 'hub' && uiMode === 'new') ? 'block' : 'none';
+        }
+
+        function formatCountdown(isoStr) {
+            if (!isoStr) return 'Квота полная';
+            const diff = new Date(isoStr).getTime() - Date.now();
+            if (diff <= 0) return 'Скоро обновится';
+            const h = Math.floor(diff / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            return `Сброс через ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        }
+
+        async function loadModels() {
+            const resp = await fetch('/api/models');
+            modelsData = await resp.json();
+            renderModels();
+        }
+
+        function toggleTip(slug) {
+            const el = document.getElementById('tip-' + slug);
+            if (el) el.classList.toggle('open');
+        }
+
+        function renderCard(m) {
+            const pct = Math.round((m.quota_left / m.quota_limit) * 100);
+            const tipText = uiMode === 'pro' ? m.tip_pro : m.tip_new;
+            const autoOpen = '';
+            return `
+                <div class="m-card">
+                    <div>
+                        <div class="m-head">
+                            <div>
+                                <b style="font-size:15px;">${m.name}</b>
+                                <div style="font-size:12px; color:var(--accent); margin-top:2px;">🎯 ${m.best_for}</div>
+                            </div>
+                            <button class="help-q" title="Подсказка" onmouseenter="document.getElementById('tip-${m.slug}').classList.add('open')" onmouseleave="document.getElementById('tip-${m.slug}').classList.remove('open')">?</button>
+                        </div>
+                        <div class="tip-box ${autoOpen}" id="tip-${m.slug}">${tipText}</div>
+                    </div>
+                    <div>
+                        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);">
+                            <span>Осталось: <b style="color:var(--text);">${m.quota_left} / ${m.quota_limit}</b></span>
+                            <span class="cd-timer" data-reset="${m.reset_at || ''}">${formatCountdown(m.reset_at)}</span>
+                        </div>
+                        <div class="quota-bar"><div class="quota-fill" style="width:${pct}%"></div></div>
+                        <div class="m-actions">
+                            <a class="btn primary" style="flex:1;" href="${m.url}" target="_blank" onclick="useQuota('${m.slug}')">🚀 Открыть (-1 запрос)</a>
+                            <button class="btn" onclick="useQuota('${m.slug}')">-1</button>
+                            <button class="btn" onclick="resetQuota('${m.slug}')">↻</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderModels() {
+            document.getElementById('grid-rf').innerHTML = modelsData.rf.map(renderCard).join('');
+            document.getElementById('grid-vpn').innerHTML = modelsData.vpn.map(renderCard).join('');
+        }
+
+        async function useQuota(slug) {
+            await fetch(`/api/models/${slug}/use`, { method: 'POST' });
+            loadModels();
+        }
+
+        async function resetQuota(slug) {
+            await fetch(`/api/models/${slug}/reset`, { method: 'POST' });
+            loadModels();
+        }
+
+        function showKeyInput() {
+            document.getElementById('ch-key-connected').style.display = 'none';
+            document.getElementById('ch-key-wrap').style.display = 'block';
+            document.getElementById('ch-apikey').focus();
+        }
+
+        async function initChat() {
+            try {
+                const resp = await fetch('/api/chat/config');
+                if (!resp.ok) throw new Error('config ' + resp.status);
+                const data = await resp.json();
+                chatProviders = data.providers || {};
+                savedProvidersList = data.saved || [];
+            } catch (e) {
+                console.error('initChat config:', e);
+                chatProviders = {};
+                savedProvidersList = [];
+            }
+            const sel = document.getElementById('ch-provider');
+            sel.innerHTML = Object.entries(chatProviders).map(([k, v]) => {
+                const mark = savedProvidersList.includes(k) ? '✅ ' : '';
+                return `<option value="${k}">${mark}${v.title}</option>`;
+            }).join('');
+            onProviderChange();
+            await loadBranches();
+        }
+
+        function onProviderChange() {
+            const p = document.getElementById('ch-provider').value;
+            const cfg = chatProviders[p];
+            if (!cfg) return;
+            document.getElementById('ch-model').innerHTML = cfg.models.map(m => `<option value="${m}">${m}</option>`).join('');
+            const hasKey = savedProvidersList.includes(p);
+            if (cfg.no_key) {
+                document.getElementById('ch-key-wrap').style.display = 'none';
+                document.getElementById('ch-key-connected').style.display = 'none';
+            } else if (hasKey) {
+                document.getElementById('ch-key-wrap').style.display = 'none';
+                document.getElementById('ch-key-connected').style.display = 'flex';
+            } else {
+                document.getElementById('ch-key-wrap').style.display = 'block';
+                document.getElementById('ch-key-connected').style.display = 'none';
+            }
+            document.getElementById('ch-key-guide').innerText = '💡 ' + (cfg.how_to_get || '');
+            updateModelHint();
+        }
+
+        async function saveChatKey() {
+            const provider = document.getElementById('ch-provider').value;
+            const api_key = document.getElementById('ch-apikey').value.trim();
+            if (!api_key) return;
+            await fetch('/api/chat/key', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ provider, api_key })
+            });
+            document.getElementById('ch-apikey').value = '';
+            document.getElementById('ch-status').innerText = '✅ Ключ сохранён в SQLite!';
+            await initChat();
+            document.getElementById('ch-provider').value = provider;
+            onProviderChange();
+        }
+
+        function getBranchKey() {
+            return document.getElementById('ch-project').value.trim() || 'Default';
+        }
+
+        async function loadChatHistory() {
+            const proj = getBranchKey();
+            const resp = await fetch(`/api/chat/history?project_name=${encodeURIComponent(proj)}&branch_id=${getCurrentBranchId()}`);
+            const data = await resp.json();
+            const box = document.getElementById('ch-messages');
+            box.innerHTML = data.messages.length ? data.messages.map((m, idx) => {
+                const isUser = m.role === 'user';
+                const rawText = m.display_text || m.content;
+                const esc = rawText.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                return `
+                    <div style="margin-bottom:10px; padding:10px; border-radius:9px; background:${isUser ? 'var(--card-2)' : 'rgba(0,0,0,0.4)'}; border-left:3px solid ${isUser ? 'var(--accent)' : 'var(--accent-2)'};">
+                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted); margin-bottom:4px; gap:6px; flex-wrap:wrap;">
+                            <b>${isUser ? '👤 Вы' : '🤖 ' + (m.model_slug || 'AI')}</b>
+                            ${!isUser ? `<div style="display:flex; gap:5px;">
+                                <button class="btn" style="padding:2px 8px; font-size:11px;" onclick="downloadCodeFromReply(${idx})">📄 Код файлом</button>
+                                <button class="btn" style="padding:2px 8px; font-size:11px;" onclick="downloadReply(${idx})">💾 Весь ответ (.md)</button>
+                            </div>` : ''}
+                        </div>
+                        <pre id="msg-txt-${idx}" style="margin:0; white-space:pre-wrap; font-family:inherit; font-size:13px;">${esc}</pre>
+                    </div>
+                `;
+            }).join('') : '<div style="color:var(--muted); text-align:center; padding:20px;">История ветки пуста. Выберите модель и задайте первый вопрос!</div>';
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function downloadReply(idx) {
+            const text = document.getElementById(`msg-txt-${idx}`).innerText;
+            const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `ai_reply_${idx + 1}.md`;
+            a.click();
+        }
+
+        function downloadCodeFromReply(idx) {
+            const text = document.getElementById(`msg-txt-${idx}`).innerText;
+            const fence = String.fromCharCode(96, 96, 96);
+            const parts = text.split(fence);
+            let lang = '';
+            let codeBody = text;
+            if (parts.length >= 3) {
+                const block = parts[1];
+                const nl = block.indexOf('\n');
+                if (nl !== -1) {
+                    lang = block.slice(0, nl).trim().toLowerCase();
+                    codeBody = block.slice(nl + 1);
+                } else {
+                    codeBody = block;
+                }
+            }
+            const extMap = { python: 'py', py: 'py', javascript: 'js', js: 'js', html: 'html', css: 'css', json: 'json', sql: 'sql' };
+            const ext = extMap[lang] || 'txt';
+            const blob = new Blob([codeBody], { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `ai_code_${idx + 1}.${ext}`;
+            a.click();
+        }
+
+        async function clearChatHistory() {
+            const proj = getBranchKey();
+            await fetch(`/api/chat/history?project_name=${encodeURIComponent(proj)}&branch_id=${getCurrentBranchId()}`, { method: 'DELETE' });
+            loadChatHistory();
+        }
+
+        async function sendChatMessage() {
+            const rawMsg = document.getElementById('ch-msg').value.trim();
+            if (!rawMsg && !attachedFileContent) return;
+            const btn = document.getElementById('btn-ch-send');
+            const st = document.getElementById('ch-status');
+            btn.disabled = true;
+            st.innerText = '⏳ Сжимаем контекст и ждём ответ ИИ...';
+            try {
+                const taskText = rawMsg || `Разбери прикреплённый файл ${attachedFileName}`;
+                const proxyOn = document.getElementById('ch-proxy-on').checked;
+                const proxyVal = proxyOn ? document.getElementById('ch-proxy-url').value.trim() : null;
+                const resp = await fetch('/api/chat/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        project_name: document.getElementById('ch-project').value.trim() || 'Default',
+                        branch_id: getCurrentBranchId(),
+                        provider: document.getElementById('ch-provider').value,
+                        model: document.getElementById('ch-model').value,
+                        message: attachedFileName ? `${taskText} [Файл: ${attachedFileName}]` : taskText,
+                        code: attachedFileContent,
+                        lang: 'auto',
+                        compress_mode: document.getElementById('ch-compress').value,
+                        ui_level: uiMode,
+                        user_email: currentUserEmail || null,
+                        proxy_url: proxyVal
+                    })
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(formatApiError(data, 'Ошибка запроса к API'));
+                document.getElementById('ch-msg').value = '';
+                clearAttachedFile();
+                st.innerText = data.saved_chars > 0 ? `✅ Готово (сэкономлено ${data.saved_percent}% кода / ~${data.saved_tokens_est} ток.)` : '✅ Ответ получен';
+                const box = document.getElementById('ch-messages');
+                const idx = box.querySelectorAll('pre').length;
+                const escUser = taskText.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const escAi = String(data.reply || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                if (box.innerText.includes('История ветки пуста')) box.innerHTML = '';
+                box.innerHTML += `
+                    <div style="margin-bottom:10px; padding:10px; border-radius:9px; background:var(--card-2); border-left:3px solid var(--accent);">
+                        <div style="font-size:11px; color:var(--muted); margin-bottom:4px;"><b>👤 Вы</b></div>
+                        <pre style="margin:0; white-space:pre-wrap; font-family:inherit; font-size:13px;">${escUser}</pre>
+                    </div>
+                    <div style="margin-bottom:10px; padding:10px; border-radius:9px; background:rgba(0,0,0,0.4); border-left:3px solid var(--accent-2);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted); margin-bottom:4px; gap:6px; flex-wrap:wrap;">
+                            <b>🤖 ${document.getElementById('ch-model').value}</b>
+                            <div style="display:flex; gap:5px;">
+                                <button class="btn" style="padding:2px 8px; font-size:11px;" onclick="downloadCodeFromReply(${idx + 1})">📄 Код файлом</button>
+                                <button class="btn" style="padding:2px 8px; font-size:11px;" onclick="downloadReply(${idx + 1})">💾 Весь ответ (.md)</button>
+                            </div>
+                        </div>
+                        <pre id="msg-txt-${idx + 1}" style="margin:0; white-space:pre-wrap; font-family:inherit; font-size:13px;">${escAi}</pre>
+                    </div>
+                `;
+                box.scrollTop = box.scrollHeight;
+            } catch (e) {
+                st.innerText = '❌ ' + e.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function generateAutoStateFromChat() {
+            const btn = document.getElementById('btn-auto-state');
+            const st = document.getElementById('ch-status');
+            btn.disabled = true;
+            st.innerText = '⏳ ИИ анализирует диалог и собирает PROJECT_STATE.md...';
+            try {
+                const proxyOn = document.getElementById('ch-proxy-on').checked;
+                const proxyVal = proxyOn ? document.getElementById('ch-proxy-url').value.trim() : null;
+                const resp = await fetch('/api/chat/auto-state', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        project_name: document.getElementById('ch-project').value.trim() || 'Default',
+                        branch_id: getCurrentBranchId(),
+                        provider: document.getElementById('ch-provider').value,
+                        model: document.getElementById('ch-model').value,
+                        proxy_url: proxyVal
+                    })
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(formatApiError(data, 'Ошибка генерации'));
+                const blob = new Blob([data.markdown], { type: 'text/markdown;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'PROJECT_STATE.md';
+                a.click();
+                st.innerText = '✅ Паспорт PROJECT_STATE.md сгенерирован ИИ и скачан!';
+            } catch (e) {
+                st.innerText = '❌ ' + e.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        setInterval(() => {
+            document.querySelectorAll('.cd-timer').forEach(el => {
+                el.innerText = formatCountdown(el.dataset.reset);
+            });
+        }, 1000);
+
+        if (currentUserEmail) document.getElementById('btn-auth-badge').innerText = '👤 ' + currentUserEmail;
+        const savedProxy = localStorage.getItem('ai_power_proxy_url') || '';
+        if (savedProxy) document.getElementById('ch-proxy-url').value = savedProxy;
+        if (localStorage.getItem('ai_power_proxy_on') === '1') {
+            document.getElementById('ch-proxy-on').checked = true;
+            toggleProxyInput();
+        }
+        setPlan(userPlan, false);
+        setUiMode(uiMode);
+        (async () => {
+            try { await initChat(); } catch (e) { console.error('initChat:', e); }
+            try { await loadModels(); } catch (e) { console.error('loadModels:', e); }
+        })();
+    </script>
+</body>
+</html>
+
+
