@@ -85,8 +85,8 @@ python loadtest/build_summary.py
 
 ## Скриншоты
 
-![Сводка S1–S3](reports/summary.png)
-![Сводка W1–W5](reports/multi_summary.png)
+![Сводка S1–S3](screenshots/test2.PNG)
+![Сводка W1–W5](screenshots/test1.PNG)
 
 ## Рекомендации
 - WAL-режим SQLite (`PRAGMA journal_mode=WAL`) + пул соединений.
