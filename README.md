@@ -9,6 +9,15 @@
 - Frontend: vanilla HTML/CSS/JS (`web/index.html`)
 - Тесты: pytest + Playwright
 
+## 📸 Скриншоты интерфейса
+
+<p align="center">
+  <img src="screenshots/1.PNG" width="250" />
+  <img src="screenshots/2.PNG" width="250" />
+  <img src="screenshots/3.PNG" width="250" />
+  <img src="screenshots/4.PNG" width="250" />
+</p>
+
 ## Запуск
 ```bash
 pip install -r requirements.txt
