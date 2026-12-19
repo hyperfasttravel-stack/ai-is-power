@@ -83,12 +83,10 @@ python loadtest/build_summary.py
 - **Хвост:** max 781 мс в S1 и 678 мс в W1 — единичный выброс (прогрев/GC); в остальных окнах max < 105 мс.
 - **Узкое место:** искусственная задержка (wait_time) в S2/S3 и W2–W5; при её снятии (S1/W1) сервер уходит в ~100 RPS.
 
-## 📸 Скриншоты интерфейса
+## Скриншоты
 
-<p align="center">
-  <img src="screenshots/test1.PNG" width="250" />
-  <img src="screenshots/test2.PNG" width="250" />
-</p>
+![Сводка S1–S3](reports/summary.png)
+![Сводка W1–W5](reports/multi_summary.png)
 
 ## Рекомендации
 - WAL-режим SQLite (`PRAGMA journal_mode=WAL`) + пул соединений.
